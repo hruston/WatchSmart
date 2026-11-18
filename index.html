@@ -7,7 +7,6 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- Zmiana czcionki na bardzo nowoczesny i czytelny krój 'Inter' -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
@@ -280,6 +279,65 @@
             color: var(--seek-color);
             border: 1px solid rgba(99, 102, 241, 0.2);
         }
+
+        /* --- NOWE STYLE ODZNAK: POLECAM / NIE POLECAM --- */
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 16px 4px 4px;
+            border-radius: 50px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #18181b;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        .badge-polecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #ea580c, #7e22ce);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+        }
+        .badge-niepolecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #dc2626, #4338ca);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+        }
+        .status-icon-bg {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #27272a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .badge-polecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #ea580c, #7e22ce);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            /* Kolorowa poświata na zewnątrz i delikatna wewnątrz */
+            box-shadow: 0 0 15px rgba(234, 88, 12, 0.4), inset 0 0 10px rgba(234, 88, 12, 0.1);
+        }
+        
+        .badge-niepolecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #dc2626, #4338ca);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            /* Kolorowa poświata na zewnątrz i delikatna wewnątrz */
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.4), inset 0 0 10px rgba(220, 38, 38, 0.1);
+        }
+        
+        .status-text {
+            color: #ffffff;
+            /* Świecący efekt samego tekstu */
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+        /* ----------------------------------------------- */
 
         .post-date {
             font-size: 12px;
@@ -696,6 +754,15 @@
                     : `<span class="badge-type badge-seek">🔍 Szukam</span>`;
             }
 
+            // --- NOWA LOGIKA STATUSU (Polecam/Nie polecam) ---
+            let statusBadgeHtml = "";
+            if (post.recommendStatus === "POLECAM") {
+                statusBadgeHtml = `<span class="badge-status badge-polecam"><div class="status-icon-bg"><i class="fas fa-thumbs-up"></i></div><span class="status-text">Polecam</span></span>`;
+            } else if (post.recommendStatus === "NIE_POLECAM") {
+                statusBadgeHtml = `<span class="badge-status badge-niepolecam"><div class="status-icon-bg"><i class="fas fa-thumbs-down"></i></div><span class="status-text">Nie polecam</span></span>`;
+            }
+            // -------------------------------------------------
+
             const rawContact = (post.contact || "").trim();
             const contactHtml = formatContact(rawContact);
 
@@ -719,6 +786,7 @@
                     <div class="post-badges">
                         <span class="post-author"><i class="fas fa-user-circle"></i> ${safeNickname}</span>
                         ${badgeTypeHtml}
+                        ${statusBadgeHtml}
                     </div>
                     <div class="post-date">${dateStr}</div>
                 </div>
