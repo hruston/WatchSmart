@@ -95,11 +95,70 @@
         .badge-offer { background: var(--offer-bg); color: var(--offer-color); border: 1px solid rgba(16, 185, 129, 0.2); }
         .badge-seek { background: var(--seek-bg); color: var(--seek-color); border: 1px solid rgba(99, 102, 241, 0.2); }
 
+        /* --- NOWE STYLE ODZNAK: POLECAM / NIE POLECAM --- */
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 16px 4px 4px;
+            border-radius: 50px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #18181b;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        .badge-polecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #ea580c, #7e22ce);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+        }
+        .badge-niepolecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #dc2626, #4338ca);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+        }
+        .status-icon-bg {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #27272a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .badge-polecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #ea580c, #7e22ce);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            /* Kolorowa poświata na zewnątrz i delikatna wewnątrz */
+            box-shadow: 0 0 15px rgba(234, 88, 12, 0.4), inset 0 0 10px rgba(234, 88, 12, 0.1);
+        }
+        
+        .badge-niepolecam {
+            background-image: linear-gradient(#18181b, #18181b), linear-gradient(90deg, #dc2626, #4338ca);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            /* Kolorowa poświata na zewnątrz i delikatna wewnątrz */
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.4), inset 0 0 10px rgba(220, 38, 38, 0.1);
+        }
+        
+        .status-text {
+            color: #ffffff;
+            /* Świecący efekt samego tekstu */
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+        /* ----------------------------------------------- */
+
         .post-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border-color); }
         .post-contact { color: var(--text-muted); font-size: 14px; background: var(--bg-color); padding: 8px 16px; border-radius: 50px; border: 1px solid var(--border-color); }
 
         /* PRZYCISKI AKCJI (POSTY) */
-        .admin-actions { display: flex; gap: 10px; }
+        .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
         .btn-edit, .btn-delete {
             border: none; padding: 8px 16px; border-radius: 50px; font-family: 'Inter', sans-serif;
             font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; color: white; display: flex; align-items: center; gap: 6px;
@@ -220,11 +279,9 @@
 
     let allPosts = [];
     
-    // Zmienne przechowujące informację, który komentarz obecnie edytujemy
     let currentEditCommentPostId = null;
     let currentEditCommentIndex = null;
 
-    // --- SYSTEM LOGOWANIA ---
     const loginScreen = document.getElementById("loginScreen");
     const adminPanel = document.getElementById("adminPanel");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -259,7 +316,6 @@
         try { await signOut(auth); } catch (error) { console.error(error); }
     };
 
-    // --- ŁADOWANIE POSTÓW ---
     function loadPosts() {
         const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
         onSnapshot(q, (snapshot) => {
@@ -296,7 +352,7 @@
             let displayText = post.text || "";
             let badgeTypeHtml = "";
 
-            const tagMatch = displayText.match(/^\[(SZUKAM|OFERUJĘ)\]\s*/i);
+            const tagMatch = displayText.match(/^\[(SZUKAM\vert{}OFERUJĘ)\]\s*/i);
             if (tagMatch) {
                 const mode = tagMatch[1].toUpperCase();
                 badgeTypeHtml = mode === "OFERUJĘ"
@@ -304,7 +360,18 @@
                     : `<span class="badge-type badge-seek">🔍 Szukam</span>`;
             }
 
-            // GENEROWANIE SEKCJI KOMENTARZY DLA ADMINA (Z PRZYCISKIEM EDYCJI I USUNIĘCIA)
+            // --- NOWA LOGIKA STATUSU (Polecam/Nie polecam) ---
+            let statusBadgeHtml = "";
+            if (post.recommendStatus === "POLECAM") {
+                statusBadgeHtml = `<span class="badge-status badge-polecam"><div class="status-icon-bg"><i class="fas fa-thumbs-up"></i></div><span class="status-text">Polecam</span></span>`;
+            } else if (post.recommendStatus === "NIE_POLECAM") {
+                statusBadgeHtml = `<span class="badge-status badge-niepolecam"><div class="status-icon-bg"><i class="fas fa-thumbs-down"></i></div><span class="status-text">Nie polecam</span></span>`;
+            }
+
+            const isPolecam = post.recommendStatus === "POLECAM";
+            const isNiePolecam = post.recommendStatus === "NIE_POLECAM";
+            // -------------------------------------------------
+
             let commentsHtml = "";
             if (post.comments && post.comments.length > 0) {
                 commentsHtml = `
@@ -314,16 +381,16 @@
                             <div class="admin-comment-item">
                                 <div class="admin-comment-content">
                                     <div class="admin-comment-meta">
-                                        <i class="fas fa-user-circle"></i> ${escapeHtml(c.nickname || "Anonim")} 
-                                        <span>${escapeHtml(c.createdAt || "")}</span>
+                                        <i class="fas fa-user-circle"></i> \${escapeHtml(c.nickname || "Anonim")} 
+                                        <span>\${escapeHtml(c.createdAt || "")}</span>
                                     </div>
-                                    <div>${escapeHtml(c.text || "")}</div>
+                                    <div>\${escapeHtml(c.text || "")}</div>
                                 </div>
                                 <div class="admin-comment-actions">
-                                    <button class="btn-edit-comment" onclick="openCommentModal('${post.id}', ${index})">
+                                    <button class="btn-edit-comment" onclick="openCommentModal('${post.id}',${index})">
                                         <i class="fas fa-edit"></i> Edytuj
                                     </button>
-                                    <button class="btn-delete-comment" onclick="deleteComment('${post.id}', ${index})">
+                                    <button class="btn-delete-comment" onclick="deleteComment('${post.id}',${index})">
                                         <i class="fas fa-trash"></i> Usuń
                                     </button>
                                 </div>
@@ -338,6 +405,7 @@
                     <div class="post-badges">
                         <span class="post-author"><i class="fas fa-user-circle"></i> ${safeNickname}</span>
                         ${badgeTypeHtml}
+                        ${statusBadgeHtml}
                     </div>
                     <div class="post-date">${dateStr} | Komentarzy: ${(post.comments || []).length}</div>
                 </div>
@@ -345,6 +413,16 @@
                 <div class="post-footer">
                     <div class="post-contact"><i class="fas fa-at"></i> ${escapeHtml(post.contact || "Brak")}</div>
                     <div class="admin-actions">
+                        <!-- NOWE PRZYCISKI AKCJI STATUSU -->
+                        <button onclick="setRecommendStatus('${post.id}', '${isPolecam ? 'NONE' : 'POLECAM'}')" 
+                            style="background: ${isPolecam ? '#f97316' : '#52525b'}; color: white; border: none; padding: 8px 12px; border-radius: 50px; cursor: pointer; display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; font-family: 'Inter', sans-serif;">
+                            <i class="fas fa-thumbs-up"></i> ${isPolecam ? 'Cofnij' : 'Poleć'}
+                        </button>
+                        <button onclick="setRecommendStatus('${post.id}', '${isNiePolecam ? 'NONE' : 'NIE_POLECAM'}')" 
+                            style="background: ${isNiePolecam ? '#ef4444' : '#52525b'}; color: white; border: none; padding: 8px 12px; border-radius: 50px; cursor: pointer; display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; font-family: 'Inter', sans-serif;">
+                            <i class="fas fa-thumbs-down"></i> ${isNiePolecam ? 'Cofnij' : 'Odradź'}
+                        </button>
+                        
                         <button class="btn-edit" onclick="openModal('${post.id}')"><i class="fas fa-edit"></i> Edytuj Post</button>
                         <button class="btn-delete" onclick="deletePost('${post.id}')"><i class="fas fa-trash"></i> Usuń Post</button>
                     </div>
@@ -355,14 +433,10 @@
         });
     };
 
-    // --- AKCJE ADMINA (POSTY) ---
     window.deletePost = async function(postId) {
         if(confirm("Czy na pewno chcesz trwale usunąć to ogłoszenie?")) {
-            try {
-                await deleteDoc(doc(db, "posts", postId));
-            } catch (error) {
-                alert("Odmowa dostępu.");
-            }
+            try { await deleteDoc(doc(db, "posts", postId)); } 
+            catch (error) { alert("Odmowa dostępu."); }
         }
     };
 
@@ -398,39 +472,24 @@
         } catch (error) { alert("Odmowa dostępu."); }
     };
 
-    // --- AKCJE ADMINA (KOMENTARZE) ---
     window.deleteComment = async function(postId, commentIndex) {
         if(!confirm("Czy na pewno chcesz usunąć ten komentarz?")) return;
-        
         const post = allPosts.find(p => p.id === postId);
         if(!post || !post.comments) return;
-        
         const commentToRemove = post.comments[commentIndex];
-
         try {
-            await updateDoc(doc(db, "posts", postId), {
-                comments: arrayRemove(commentToRemove)
-            });
-        } catch (error) {
-            alert("Błąd usuwania komentarza.");
-        }
+            await updateDoc(doc(db, "posts", postId), { comments: arrayRemove(commentToRemove) });
+        } catch (error) { alert("Błąd usuwania komentarza."); }
     };
 
     window.openCommentModal = function(postId, commentIndex) {
         const post = allPosts.find(p => p.id === postId);
         if(!post || !post.comments) return;
-
         const comment = post.comments[commentIndex];
-        
-        // Zapisujemy w pamięci, co edytujemy
         currentEditCommentPostId = postId;
         currentEditCommentIndex = commentIndex;
-
-        // Wypełniamy pola
         document.getElementById("editCommentNickname").value = comment.nickname || "";
         document.getElementById("editCommentInput").value = comment.text || "";
-        
-        // Pokazujemy modal
         document.getElementById("editCommentModal").classList.add("active");
     };
 
@@ -442,39 +501,39 @@
 
     window.saveCommentEdit = async function() {
         if (!currentEditCommentPostId || currentEditCommentIndex === null) return;
-
         const newNick = document.getElementById("editCommentNickname").value.trim();
         const newText = document.getElementById("editCommentInput").value.trim();
-
-        if(!newText) {
-            alert("Treść komentarza nie może być pusta.");
-            return;
-        }
-
+        if(!newText) { alert("Treść komentarza nie może być pusta."); return; }
         const post = allPosts.find(p => p.id === currentEditCommentPostId);
         if(!post || !post.comments) return;
 
-        // 1. Kopiujemy całą obecną tablicę komentarzy
         const updatedComments = [...post.comments];
-        
-        // 2. Podmieniamy tylko edytowany komentarz
         updatedComments[currentEditCommentIndex] = {
-            ...updatedComments[currentEditCommentIndex], // Zachowaj m.in. datę (createdAt)
+            ...updatedComments[currentEditCommentIndex],
             nickname: newNick || "Anonim",
             text: newText
         };
 
         try {
-            // 3. Wrzucamy całą zaktualizowaną tablicę do Firebase
-            await updateDoc(doc(db, "posts", currentEditCommentPostId), {
-                comments: updatedComments
-            });
+            await updateDoc(doc(db, "posts", currentEditCommentPostId), { comments: updatedComments });
             closeCommentModal();
         } catch (error) {
             alert("Błąd podczas zapisywania edycji komentarza.");
             console.error(error);
         }
     };
+
+    // --- NOWA FUNKCJA DO ZAPISYWANIA STATUSU ---
+    window.setRecommendStatus = async function(postId, newStatus) {
+        try {
+            await updateDoc(doc(db, "posts", postId), {
+                recommendStatus: newStatus === 'NONE' ? null : newStatus
+            });
+        } catch (error) {
+            alert("Błąd zapisu. Odmowa dostępu.");
+        }
+    };
+    // --------------------------------------------
 
     function escapeHtml(text) {
         const div = document.createElement("div");
