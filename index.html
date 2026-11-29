@@ -691,9 +691,14 @@
     };
 
     const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    let cleanupDone = false;
 
     onSnapshot(q, (snapshot) => {
-        cleanupExpiredPosts(snapshot);
+        if (!cleanupDone) {
+            cleanupDone = true;
+            cleanupExpiredPosts(snapshot);
+        }
+
         allPosts = [];
         const now = new Date();
 
